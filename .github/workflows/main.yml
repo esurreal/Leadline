@@ -1,0 +1,32 @@
+name: Build Windowsplugin
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -A x64 -DREV_COPY_AFTER_BUILD=OFF
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Collect files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/vst3-folder, dist/vst3-single-file, dist/standalone | Out-Null
+          Copy-Item -Recurse build/Leadline_artefacts/Release/VST3/Leadline.vst3 dist/vst3-folder/
+          $dll = Get-ChildItem -Recurse -File build/Leadline_artefacts/Release/VST3/Leadline.vst3 -Filter Leadline.vst3 | Select-Object -First 1
+          Copy-Item $dll.FullName dist/vst3-single-file/Leadline.vst3
+          Copy-Item build/Leadline_artefacts/Release/Standalone/Leadline.exe dist/standalone/
+          Get-ChildItem -Recurse dist | Select-Object FullName
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Leadline-Windows
+          path: dist
